@@ -1,6 +1,4 @@
-**Working title candidates:** [Grain] · [Sandglass] · [The Pile]
-
-**Platform:** Unity 6 (6000.6.12f1), URP, first person, PC (Steam-leaning, itch build early).
+Platform: Unity 6 (6000.6.12f1), URP, first person, PC (Steam-leaning, itch build early).
 **Vibe:** cozy low-poly beach, golden hour, no fail state, no timers, gentle pacing.
 
 ---
