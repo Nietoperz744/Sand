@@ -112,6 +112,7 @@ namespace Sandglass.Game
             _finds = gameObject.AddComponent<SandFindField>();
             _finds.Init(_sand, _wallet, _hud, 7717, data == null);
             if (data != null) _finds.ApplyStates(data.finds);
+            else _sand.CaptureBaseline();
             _finds.Changed += () => _save.MarkDirty();
 
             _tools = UseRole<ToolLadder>(RoleFor(SandRole.Kind.ToolRack));
@@ -179,8 +180,9 @@ namespace Sandglass.Game
             if (Time.time < _nextDepthCheck) return;
             _nextDepthCheck = Time.time + 0.5f;
 
-            var localLow = _sand.LowestHeight() - _sand.transform.position.y;
-            var deepest = _sand.BaseHeight + _sand.PeakHeight - localLow;
+            // Compare against the original surface at each cell. The field extends well
+            // beyond the pile, so its global minimum is not a meaningful dig-depth measure.
+            var deepest = _sand.DeepestExcavationDepth();
             if (deepest > MaxDepth + 0.001f)
             {
                 MaxDepth = deepest;
