@@ -544,25 +544,58 @@ namespace Sandglass.Game
         /// </summary>
         void SetupPile()
         {
-            var pile = FindAnyObjectByType<SandGrainPile>();
-            if (pile == null) return;
+            // A custom SandPile role hides the template object before this runs, so
+            // prefer the selected role and derive its footprint when it has no grain renderer.
+            var pileRole = RoleFor(SandRole.Kind.SandPile);
+            var pile = pileRole != null
+                ? pileRole.GetComponent<SandGrainPile>()
+                : FindAnyObjectByType<SandGrainPile>();
 
-            var center = pile.transform.position;
-            var radius = Mathf.Max(1f, pile.Radius);
-            var height = Mathf.Max(0.5f, pile.Height);
+            Vector3 center;
+            float radius;
+            float height;
+
+            if (pile != null)
+            {
+                center = pile.transform.position;
+                radius = Mathf.Max(1f, pile.Radius);
+                height = Mathf.Max(0.5f, pile.Height);
+            }
+            else if (pileRole != null)
+            {
+                var renderers = pileRole.GetComponentsInChildren<Renderer>();
+                if (renderers.Length == 0)
+                {
+                    Debug.LogWarning("[Sandglass] SandPile role has no Renderer; using the flat beach.");
+                    return;
+                }
+
+                var bounds = renderers[0].bounds;
+                for (var i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+                center = bounds.center;
+                radius = Mathf.Max(1f, bounds.extents.x, bounds.extents.z);
+                height = Mathf.Max(0.5f, bounds.size.y);
+            }
+            else
+            {
+                return;
+            }
 
             _sand.BuildPileMound(center.x, center.z, radius, height);
             _sand.SetDigArea(new Vector2(center.x, center.z), radius + 0.15f);
 
-            // The heightfield is the pile now, so the fixed mound mesh must go.
-            var core = pile.GetComponent<MeshRenderer>();
-            if (core != null) core.enabled = false;
+            if (pile != null)
+            {
+                // The heightfield is the pile now, so the fixed mound mesh must go.
+                var core = pile.GetComponent<MeshRenderer>();
+                if (core != null) core.enabled = false;
 
-            var hull = pile.GetComponent<Collider>();
-            if (hull != null) hull.enabled = false;
+                var hull = pile.GetComponent<Collider>();
+                if (hull != null) hull.enabled = false;
 
-            pile.SetGround(_sand);
-            pile.MaxChunkBuildsPerFrame = 8;
+                pile.SetGround(_sand);
+                pile.MaxChunkBuildsPerFrame = 8;
+            }
         }
 
         /// <summary>Your own pile, beach or water replaces the template mesh. Spawn moves the player.</summary>
