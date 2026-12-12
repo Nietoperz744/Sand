@@ -47,6 +47,8 @@ namespace Sandglass.Sand
 
         /// <summary>Raised after a brush stroke: the point and the volume of sand removed.</summary>
         public event Action<Vector3, float> Brushed;
+        /// <summary>Raised by surface removal only, not by pouring sand back in.</summary>
+        public event Action<Vector3, float> Dug;
 
         Vector3[] _vertices;
         Vector2[] _uvs;
@@ -284,6 +286,7 @@ namespace Sandglass.Sand
             Relax(minX, maxX, minZ, maxZ);
             _dirty = true;
             Brushed?.Invoke(worldPoint, removed);
+            Dug?.Invoke(worldPoint, removed);
             return removed;
         }
 
