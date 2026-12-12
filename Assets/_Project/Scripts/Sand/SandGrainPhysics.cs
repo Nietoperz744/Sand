@@ -203,7 +203,10 @@ namespace Sandglass.Sand
             var height = float.NegativeInfinity;
 
             if (sandField != null && sandField.Contains(worldPoint.x, worldPoint.z))
-                height = sandField.SampleHeight(worldPoint.x, worldPoint.z);
+            {
+                // The sand field carries the pile shape now, so it is the one true ground.
+                return sandField.SampleHeight(worldPoint.x, worldPoint.z);
+            }
 
             if (pile != null)
             {

@@ -23,6 +23,18 @@ namespace Sandglass.Sand
         [Tooltip("Random seed for the pile shape. Same seed always gives the same pile.")]
         [SerializeField] int seed = 1337;
 
+        [Header("Pile site")]
+        [Tooltip("World XZ centre of the pile mound. Only used when the mound radius is above 0.")]
+        [SerializeField] Vector2 moundCenter = new Vector2(4.8f, -15f);
+        [Tooltip("Radius of the pile mound in metres. 0 uses the old whole-field dome.")]
+        [SerializeField] float moundRadius;
+
+        [Header("Dig area")]
+        [Tooltip("Only this circle can be dug. World XZ. A radius of 0 allows the whole field.")]
+        [SerializeField] Vector2 digCenter = new Vector2(4.8f, -15f);
+        [Tooltip("Radius of the dig area in metres.")]
+        [SerializeField] float digRadius;
+
         [Header("Deformation")]
         [Tooltip("Largest allowed height difference between two neighbouring cells.")]
         [SerializeField] float maxSlope = 0.75f;
@@ -33,7 +45,8 @@ namespace Sandglass.Sand
         [Tooltip("How often the visual mesh is rebuilt while the sand changes, per second.")]
         [SerializeField] float meshRebuildRate = 15f;
 
-        public event Action<Vector3> Brushed;
+        /// <summary>Raised after a brush stroke: the point and the volume of sand removed.</summary>
+        public event Action<Vector3, float> Brushed;
 
         Vector3[] _vertices;
         Vector2[] _uvs;
@@ -53,6 +66,11 @@ namespace Sandglass.Sand
         public float Size => size;
         public float CellSize => _cellSize;
         public int Resolution => resolution;
+        public float BaseHeight => baseHeight;
+        public float PeakHeight => peakHeight;
+        public float MoundRadius => moundRadius;
+        public Vector2 DigCenter => digCenter;
+        public float DigRadius => digRadius;
         public Bounds WorldBounds => new Bounds(transform.position + Vector3.up * (peakHeight * 0.5f),
             new Vector3(size, peakHeight * 2f, size));
 
@@ -89,15 +107,32 @@ namespace Sandglass.Sand
                     var u = (x / (float)(n - 1)) * 2f - 1f;
                     var v = (z / (float)(n - 1)) * 2f - 1f;
 
-                    // Big rounded mound, flattened a little on top so the first scoop reads.
-                    var d = Mathf.Sqrt(u * u + v * v);
-                    var mound = Mathf.Pow(Mathf.Clamp01(1f - d), 1.35f);
-                    mound = Mathf.Pow(mound, 0.75f);
+                    float mound;
+                    var noiseScale = 0.10f;
+
+                    if (moundRadius > 0f)
+                    {
+                        // A dune at the pile site: smooth foot, smooth top, steep in the middle.
+                        var worldX = transform.position.x + _originX + x * _cellSize;
+                        var worldZ = transform.position.z + _originZ + z * _cellSize;
+                        var dx = worldX - moundCenter.x;
+                        var dz = worldZ - moundCenter.y;
+                        var t = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dz * dz) / moundRadius);
+                        mound = t * t * (3f - 2f * t);
+                        noiseScale = 0.05f;
+                    }
+                    else
+                    {
+                        // Big rounded mound over the whole field, flattened a little on top.
+                        var d = Mathf.Sqrt(u * u + v * v);
+                        mound = Mathf.Pow(Mathf.Clamp01(1f - d), 1.35f);
+                        mound = Mathf.Pow(mound, 0.75f);
+                    }
 
                     // Gentle noise so the silhouette is not a perfect dome.
                     var noise = Mathf.PerlinNoise(offsetX + u * 2.2f, offsetZ + v * 2.2f) - 0.5f;
 
-                    var h = baseHeight + (mound + noise * 0.10f * mound) * peakHeight;
+                    var h = baseHeight + (mound + noise * noiseScale * mound) * peakHeight;
                     _heights[z * n + x] = Mathf.Max(baseHeight, h);
                 }
             }
@@ -209,6 +244,7 @@ namespace Sandglass.Sand
         public float Scoop(Vector3 worldPoint, float radius, float depth)
         {
             if (_heights == null) return 0f;
+            if (!CanDig(worldPoint.x, worldPoint.z)) return 0f;
 
             ResolveGrid();
             var n = resolution;
@@ -247,7 +283,7 @@ namespace Sandglass.Sand
 
             Relax(minX, maxX, minZ, maxZ);
             _dirty = true;
-            Brushed?.Invoke(worldPoint);
+            Brushed?.Invoke(worldPoint, removed);
             return removed;
         }
 
@@ -259,6 +295,7 @@ namespace Sandglass.Sand
         {
             if (_heights == null || volume <= 0f) return 0f;
 
+            worldPoint = ClampToDigArea(worldPoint);
             ResolveGrid();
             var n = resolution;
 
@@ -308,8 +345,118 @@ namespace Sandglass.Sand
 
             Relax(minX, maxX, minZ, maxZ);
             _dirty = true;
-            Brushed?.Invoke(worldPoint);
+            Brushed?.Invoke(worldPoint, volume);
             return volume;
+        }
+
+        /// <summary>Builds the pile mound at a world spot, then rebuilds the mesh.</summary>
+        public void BuildPileMound(float worldX, float worldZ, float radius, float height)
+        {
+            moundCenter = new Vector2(worldX, worldZ);
+            moundRadius = Mathf.Max(0.5f, radius);
+            peakHeight = Mathf.Max(0f, height);
+            Generate();
+        }
+
+        /// <summary>Only this circle can be dug. A radius of 0 allows the whole field.</summary>
+        public void SetDigArea(Vector2 worldCenter, float radius)
+        {
+            digCenter = worldCenter;
+            digRadius = Mathf.Max(0f, radius);
+        }
+
+        /// <summary>True when the world point is inside the dig area.</summary>
+        public bool CanDig(float worldX, float worldZ)
+        {
+            if (digRadius <= 0f) return true;
+            var dx = worldX - digCenter.x;
+            var dz = worldZ - digCenter.y;
+            return dx * dx + dz * dz <= digRadius * digRadius;
+        }
+
+        /// <summary>Moves a world point to the nearest spot inside the dig area.</summary>
+        public Vector3 ClampToDigArea(Vector3 worldPoint)
+        {
+            if (digRadius <= 0f) return worldPoint;
+
+            var dx = worldPoint.x - digCenter.x;
+            var dz = worldPoint.z - digCenter.y;
+            var d = Mathf.Sqrt(dx * dx + dz * dz);
+            if (d <= digRadius) return worldPoint;
+
+            var k = Mathf.Max(0f, digRadius - 0.05f) / d;
+            return new Vector3(digCenter.x + dx * k, worldPoint.y, digCenter.y + dz * k);
+        }
+
+        /// <summary>Lifts the surface in a soft circle. Used for the dome over a buried find.</summary>
+        public void RaiseAt(float worldX, float worldZ, float amount, float radius)
+        {
+            if (_heights == null || amount <= 0f) return;
+
+            ResolveGrid();
+            var n = resolution;
+            var gridX = (worldX - transform.position.x - _originX) / _cellSize;
+            var gridZ = (worldZ - transform.position.z - _originZ) / _cellSize;
+
+            var minX = Mathf.Max(0, Mathf.FloorToInt(gridX - radius / _cellSize));
+            var maxX = Mathf.Min(n - 1, Mathf.CeilToInt(gridX + radius / _cellSize));
+            var minZ = Mathf.Max(0, Mathf.FloorToInt(gridZ - radius / _cellSize));
+            var maxZ = Mathf.Min(n - 1, Mathf.CeilToInt(gridZ + radius / _cellSize));
+
+            for (var z = minZ; z <= maxZ; z++)
+            {
+                for (var x = minX; x <= maxX; x++)
+                {
+                    var dx = _originX + x * _cellSize - (worldX - transform.position.x);
+                    var dz = _originZ + z * _cellSize - (worldZ - transform.position.z);
+                    var dist = Mathf.Sqrt(dx * dx + dz * dz);
+                    if (dist > radius) continue;
+
+                    _heights[z * n + x] += amount * Mathf.SmoothStep(0f, 1f, 1f - dist / radius);
+                }
+            }
+
+            _dirty = true;
+        }
+
+        /// <summary>Deepest point of the sand, in the same space as SampleHeight.</summary>
+        public float LowestHeight()
+        {
+            if (_heights == null) return 0f;
+
+            var low = float.MaxValue;
+            for (var i = 0; i < _heights.Length; i++)
+                if (_heights[i] < low) low = _heights[i];
+            return transform.position.y + low;
+        }
+
+        /// <summary>Packs the heights to bytes for the save file. 3 m range, 1 cm steps.</summary>
+        public byte[] ExportHeights()
+        {
+            if (_heights == null) return new byte[0];
+
+            var data = new byte[_heights.Length];
+            for (var i = 0; i < _heights.Length; i++)
+                data[i] = (byte)Mathf.Clamp(Mathf.RoundToInt(_heights[i] / 3f * 255f), 0, 255);
+            return data;
+        }
+
+        /// <summary>Puts saved heights back and rebuilds the mesh once.</summary>
+        public void ImportHeights(byte[] data)
+        {
+            if (_heights == null || data == null || data.Length != _heights.Length) return;
+
+            for (var i = 0; i < _heights.Length; i++)
+                _heights[i] = data[i] / 255f * 3f;
+
+            _dirty = true;
+            RebuildMesh();
+        }
+
+        /// <summary>Forces the visual mesh to match the heights now.</summary>
+        public void RefreshMesh()
+        {
+            if (_heights != null) RebuildMesh();
         }
 
         /// <summary>Lets sand slide into the hole so the pile keeps a natural angle.</summary>

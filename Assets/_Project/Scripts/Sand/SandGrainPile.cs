@@ -36,6 +36,10 @@ namespace Sandglass.Sand
         [SerializeField] int maxCachedChunks = 520;
         [SerializeField] int maxChunkBuildsPerFrame = 3;
 
+        [Header("Ground")]
+        [Tooltip("When set, grains follow this sand field instead of a fixed dome. The pile can then be dug.")]
+        [SerializeField] SandField ground;
+
         [Header("Rendering")]
         [SerializeField] Material grainMaterial;
         [SerializeField] Color lightColor = new Color(1f, 0.92f, 0.76f);
@@ -79,6 +83,51 @@ namespace Sandglass.Sand
 
         /// <summary>Pile height in metres.</summary>
         public float Height => height;
+
+        /// <summary>How many chunks may be rebuilt in one frame while the sand changes.</summary>
+        public int MaxChunkBuildsPerFrame
+        {
+            set => maxChunkBuildsPerFrame = Mathf.Max(1, value);
+        }
+
+        /// <summary>Makes the grains follow a sand field, so digging moves them.</summary>
+        public void SetGround(SandField field)
+        {
+            if (ground != null) ground.Brushed -= OnGroundBrushed;
+            ground = field;
+            if (ground != null) ground.Brushed += OnGroundBrushed;
+
+            _built.Clear();
+        }
+
+        void OnDestroy()
+        {
+            if (ground != null) ground.Brushed -= OnGroundBrushed;
+        }
+
+        void OnGroundBrushed(Vector3 worldPoint, float volume) => InvalidateNear(worldPoint);
+
+        void InvalidateNear(Vector3 worldPoint)
+        {
+            if (_built.Count == 0) return;
+
+            List<Vector2Int> drop = null;
+            var radius = chunkSize * 4f;
+            var radiusSquared = radius * radius;
+
+            foreach (var pair in _built)
+            {
+                var origin = pair.Value.localOrigin;
+                var center = transform.TransformPoint(origin + new Vector3(chunkSize * 0.5f, 0f, chunkSize * 0.5f));
+                if ((center - worldPoint).sqrMagnitude > radiusSquared) continue;
+
+                if (drop == null) drop = new List<Vector2Int>();
+                drop.Add(pair.Key);
+            }
+
+            if (drop == null) return;
+            foreach (var key in drop) _built.Remove(key);
+        }
 
         void Awake()
         {
@@ -240,8 +289,21 @@ namespace Sandglass.Sand
                 var x = chunk.localOrigin.x + (float)rng.Next() * chunkSize;
                 var z = chunk.localOrigin.z + (float)rng.Next() * chunkSize;
 
-                var surface = SandPileMesh.SurfaceHeight(x, z, radius, height);
-                if (surface < 0.04f) continue;
+                float surface;
+                if (ground != null)
+                {
+                    // Follow the dug sand field: when the pile is scooped, the grains sink with it.
+                    var worldPoint = transform.TransformPoint(new Vector3(x, 0f, z));
+                    var worldSurface = ground.SampleHeight(worldPoint.x, worldPoint.z);
+                    if (worldSurface < transform.position.y + 0.10f) continue;
+
+                    surface = transform.InverseTransformPoint(new Vector3(worldPoint.x, worldSurface, worldPoint.z)).y;
+                }
+                else
+                {
+                    surface = SandPileMesh.SurfaceHeight(x, z, radius, height);
+                    if (surface < 0.04f) continue;
+                }
 
                 // Most grains sit on the skin, a few sink a little, so no gap shows.
                 var depth = shellDepth * Mathf.Pow((float)rng.Next(), 1.8f);

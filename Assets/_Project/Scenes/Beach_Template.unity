@@ -885,7 +885,7 @@ MonoBehaviour:
   tool: {fileID: 1665659259}
   grains: {fileID: 2000796034}
   sandField: {fileID: 1615802912}
-  reach: 3.2
+  reach: 4.4
   brushRadius: 0.3
   brushRate: 0.35
   scoopDip: 0.1

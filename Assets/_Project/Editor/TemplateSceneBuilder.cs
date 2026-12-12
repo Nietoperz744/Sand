@@ -1,5 +1,7 @@
+using Sandglass.Game;
 using Sandglass.Player;
 using Sandglass.Sand;
+using Sandglass.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -37,6 +39,12 @@ namespace Sandglass.EditorTools
             var groundMat = GetOrCreateMaterial("BeachGround", new Color(0.84f, 0.75f, 0.59f), 0.0f);
             var waterMat = GetOrCreateMaterial("Water", new Color(0.12f, 0.42f, 0.45f), 0.75f);
             var timberMat = GetOrCreateMaterial("Timber", new Color(0.34f, 0.21f, 0.13f), 0.1f);
+            var thatchMat = GetOrCreateMaterial("Thatch", new Color(0.62f, 0.50f, 0.29f), 0.02f);
+            var bannerCoral = GetOrCreateMaterial("BannerCoral", new Color(0.84f, 0.29f, 0.23f), 0.05f);
+            var bannerSun = GetOrCreateMaterial("BannerSun", new Color(0.93f, 0.71f, 0.22f), 0.05f);
+            var bannerTeal = GetOrCreateMaterial("BannerTeal", new Color(0.13f, 0.50f, 0.50f), 0.05f);
+            var clayMat = GetOrCreateMaterial("Clay", new Color(0.60f, 0.32f, 0.21f), 0.08f);
+            var leafMat = GetOrCreateMaterial("Leaf", new Color(0.26f, 0.43f, 0.20f), 0.06f);
 
             SetupLighting();
             SetupVolume();
@@ -60,6 +68,8 @@ namespace Sandglass.EditorTools
 
             CreatePlayer(sand, grains);
             CreateBeachMarkers(timberMat);
+            CreateSellStand(timberMat, thatchMat, new[] { bannerCoral, bannerSun, bannerTeal },
+                clayMat, leafMat, sandMat);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
@@ -377,6 +387,83 @@ namespace Sandglass.EditorTools
             AssetDatabase.DeleteAsset(path);
             AssetDatabase.CreateAsset(mesh, path);
             return mesh;
+        }
+
+        /// <summary>A thatched stand with banners where the player sells the sand in the tool.</summary>
+        static void CreateSellStand(Material timber, Material thatch, Material[] banners,
+            Material clay, Material leaf, Material sand)
+        {
+            var go = new GameObject("SellStand");
+            go.transform.position = new Vector3(-7f, 0.82f, -19.5f);
+            // Faces the player spawn, so the counter is the first thing you walk up to.
+            go.transform.rotation = Quaternion.Euler(0f, 133f, 0f);
+
+            WorldProp("Stand_Frame", go.transform, SaveMesh(TropicalProps.StandFrame(), "StandFrame"),
+                timber, Vector3.zero, Quaternion.identity);
+
+            WorldProp("Stand_Thatch", go.transform, SaveMesh(TropicalProps.ThatchRoof(), "ThatchRoof"),
+                thatch, Vector3.zero, Quaternion.identity);
+
+            // Three cloth banners hang from the front beam.
+            var cloth = SaveMesh(TropicalProps.BannerCloth(), "BannerCloth");
+            for (var i = 0; i < 3; i++)
+            {
+                WorldProp($"Banner_{i + 1}", go.transform, cloth, banners[i],
+                    new Vector3(-0.9f + i * 0.9f, 2.52f, 0.45f), Quaternion.identity);
+            }
+
+            // Sign on the counter and a crate on the shelf.
+            WorldProp("Stand_Sign", go.transform, SaveMesh(TropicalProps.SignBoard(), "SignBoard"),
+                timber, new Vector3(-0.55f, 1.10f, 0.18f), Quaternion.Euler(-8f, 0f, 0f));
+
+            var crate = SaveMesh(TropicalProps.Crate(), "Crate");
+            WorldProp("Crate_A", go.transform, crate, timber, new Vector3(-0.75f, 0.37f, 0f),
+                Quaternion.Euler(0f, 18f, 0f));
+            WorldProp("Crate_B", go.transform, crate, timber, new Vector3(0.78f, 0.37f, 0.05f),
+                Quaternion.Euler(0f, -22f, 0f));
+
+            // Clay pots of sand on the counter.
+            var pot = SaveMesh(TropicalProps.SandPot(), "SandPot");
+            var dome = SaveMesh(TropicalProps.SandDome(), "SandDome");
+            WorldProp("Pot_A", go.transform, pot, clay, new Vector3(0.42f, 1.10f, 0.30f), Quaternion.identity);
+            WorldProp("Pot_A_Sand", go.transform, dome, sand, new Vector3(0.42f, 1.435f, 0.30f), Quaternion.identity);
+            WorldProp("Pot_B", go.transform, pot, clay, new Vector3(0.86f, 1.10f, 0.22f), Quaternion.identity);
+            WorldProp("Pot_B_Sand", go.transform, dome, sand, new Vector3(0.86f, 1.435f, 0.22f), Quaternion.identity);
+
+            // Palm fronds tucked into the roof corners.
+            var frond = SaveMesh(TropicalProps.PalmFrond(), "PalmFrond");
+            WorldProp("Frond_Left", go.transform, frond, leaf, new Vector3(-1.55f, 2.86f, 0.75f),
+                Quaternion.Euler(-18f, 38f, 0f));
+            WorldProp("Frond_Right", go.transform, frond, leaf, new Vector3(1.55f, 2.86f, 0.75f),
+                Quaternion.Euler(-18f, -140f, 0f));
+
+            // The counter and posts block the player, so you stop in front of it.
+            var box = go.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 0.95f, 0f);
+            box.size = new Vector3(2.8f, 1.9f, 1.1f);
+
+            // Tagged so the game knows what this model is, and can swap in your own shop.
+            go.AddComponent<SandRole>().Set(SandRole.Kind.Shop, true);
+
+            var stand = go.AddComponent<SandSellStand>();
+            SetFloat(stand, "pricePerCubicMeter", 40f);
+        }
+
+        /// <summary>Places a world prop with shadows on, unlike the hands.</summary>
+        static void WorldProp(string name, Transform parent, Mesh mesh, Material material,
+            Vector3 position, Quaternion rotation)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = position;
+            go.transform.localRotation = rotation;
+
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.On;
+            renderer.receiveShadows = true;
         }
 
         static void CreateBeachMarkers(Material timberMat)

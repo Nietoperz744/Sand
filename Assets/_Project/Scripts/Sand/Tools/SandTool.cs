@@ -130,5 +130,14 @@ namespace Sandglass.Sand
         {
             Carry = Mathf.Clamp(volume, 0f, capacity);
         }
+
+        /// <summary>Changes the hold and the bite at once. Used by tool tiers.</summary>
+        public void ApplyStats(float newCapacity, float newRadius, float newDepth)
+        {
+            capacity = Mathf.Max(0.01f, newCapacity);
+            digRadius = Mathf.Max(0.05f, newRadius);
+            digDepth = Mathf.Max(0.02f, newDepth);
+            Carry = Mathf.Clamp(Carry, 0f, capacity);
+        }
     }
 }

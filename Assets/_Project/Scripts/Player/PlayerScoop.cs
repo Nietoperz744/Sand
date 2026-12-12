@@ -25,10 +25,11 @@ namespace Sandglass.Player
 
         [Header("Scoop")]
         [SerializeField] SandField sandField;
-        [Tooltip("How far in front of the eye sand can be scooped, in metres.")]
-        [SerializeField] float reach = 3.2f;
+        [Tooltip("How far in front of the eye sand can be scooped, in metres. Raise this to reach higher up the pile.")]
+        [SerializeField] float reach = 4.4f;
 
         [Header("Brush")]
+        [Tooltip("Radius of the soft brush, in metres.")]
         [SerializeField] float brushRadius = 0.3f;
         [Tooltip("Metres of sand depth removed per second by the brush.")]
         [SerializeField] float brushRate = 0.35f;
@@ -59,6 +60,19 @@ namespace Sandglass.Player
 
         /// <summary>True when the tool can hold no more sand.</summary>
         public bool ToolFull => tool != null ? tool.IsFull : true;
+
+        /// <summary>The tool in hand, for the upgrade shop and the furnace.</summary>
+        public SandTool Tool => tool;
+
+        /// <summary>How far the scoop can reach, in metres. Read by the HUD and by tests.</summary>
+        public float Reach => reach;
+
+        /// <summary>Hides this script's small debug box when the game HUD is on.</summary>
+        public bool HudVisible
+        {
+            get => showHud;
+            set => showHud = value;
+        }
 
         /// <summary>Takes sand out of the tool, for selling. Returns how much came out.</summary>
         public float TakeCarried(float volume)

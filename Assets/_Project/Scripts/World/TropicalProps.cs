@@ -357,7 +357,7 @@ namespace Sandglass.World
                 Triangle(a, c, d, outward);
             }
 
-            void Triangle(Vector3 a, Vector3 b, Vector3 c, Vector3 outward)
+            public void Triangle(Vector3 a, Vector3 b, Vector3 c, Vector3 outward)
             {
                 // Unity's front face is the side where cross(b - a, c - a) points.
                 if (Vector3.Dot(Vector3.Cross(b - a, c - a), outward) < 0f) (b, c) = (c, b);
