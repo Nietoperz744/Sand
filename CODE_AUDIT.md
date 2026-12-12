@@ -37,7 +37,12 @@ Reviewed the project scripts, the runtime-generated beach setup, the template sc
    - When a custom `SandPile` role replaces the template pile, the runtime now uses the custom model's renderer bounds to configure the dig heightfield.
    - A custom pile with its own `SandGrainPile` component continues to use that component's radius and height.
 
-8. **Rotated pile grain culling**
+8. **Stratum depth measurement**
+   - Progress now compares each current heightfield cell with the original surface at that cell.
+   - The previous global-minimum calculation included the flat area around the pile and could report the full pile height as already excavated on the first update.
+   - New games capture the initial baseline after find domes are created; loaded games keep the generated baseline and compare it with restored heights.
+
+9. **Rotated pile grain culling**
    - Fixed chunk world-space AABBs. The previous code rotated the extents vector directly, which underestimates bounds on some axes.
    - The new calculation transforms each local axis and sums absolute contributions, producing a conservative AABB even with rotation and scale. This directly addresses grains disappearing when chunks are incorrectly rejected by camera-frustum culling.
 
@@ -64,8 +69,10 @@ Open the project with its documented Unity editor version and check the Console 
 4. Load a version-2 save and confirm it still uses the legacy decoder.
 5. Deliver part of a sand order, wait until the prior autosave has completed, deliver another part, quit, and reload; the partial delivery should remain.
 6. Cycle the mood with `T`, quit without making another gameplay change, and reload; the mood should remain selected.
-7. Test a custom `SandPile` role with a visible renderer and confirm the dig area follows its bounds.
-8. Check the mobile quality level separately if mobile is a target.
+7. Start a new game without digging; the HUD/story should remain on the surface stratum until the pile is actually excavated.
+8. Load a save with existing excavation; the deepest stratum should be retained and should not jump to the maximum merely because the flat area around the pile is lower.
+9. Test a custom `SandPile` role with a visible renderer and confirm the dig area follows its bounds.
+10. Check the mobile quality level separately if mobile is a target.
 
 ## Limits / follow-up
 
