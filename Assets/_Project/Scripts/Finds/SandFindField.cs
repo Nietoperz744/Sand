@@ -64,8 +64,8 @@ namespace Sandglass.Finds
             seed = worldSeed;
 
             if (sandField == null) return;
-            sandField.Brushed -= OnBrushed;
-            sandField.Brushed += OnBrushed;
+            sandField.Dug -= OnDug;
+            sandField.Dug += OnDug;
 
             _finds.Clear();
             var rng = new System.Random(seed);
@@ -249,7 +249,7 @@ namespace Sandglass.Finds
             Changed?.Invoke();
         }
 
-        void OnBrushed(Vector3 point, float volume)
+        void OnDug(Vector3 point, float volume)
         {
             // A full dig near a find cracks it. Slow brushing never does.
             if (volume < 0.015f) return;
