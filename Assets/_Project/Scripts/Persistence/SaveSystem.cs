@@ -28,6 +28,7 @@ namespace Sandglass.Persistence
             public int toolTier;
             public int priceLevel;
             public int orderIndex;
+            public float orderDelivered;
             public int mood;
             public float soldVolume;
             public float maxDepth;
@@ -107,6 +108,7 @@ namespace Sandglass.Persistence
                     toolTier = _tools != null ? _tools.Tier : 0,
                     priceLevel = _stand != null ? _stand.PriceLevel : 1,
                     orderIndex = _orders != null ? _orders.Index : 0,
+                    orderDelivered = _orders != null ? _orders.Delivered : 0f,
                     mood = _mood != null ? _mood.Index : 0,
                     soldVolume = _stand != null ? _stand.SoldVolume : 0f,
                     maxDepth = BeachGame.Instance != null ? BeachGame.Instance.MaxDepth : 0f,
