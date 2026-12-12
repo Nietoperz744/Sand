@@ -435,7 +435,7 @@ namespace Sandglass.Sand
             return transform.position.y + low;
         }
 
-        /// <summary>Packs the heights to bytes for the save file. 3 m range, 1 cm steps.</summary>
+        /// <summary>Packs heights into bytes using the range supplied by the save format.</summary>
         public byte[] ExportHeights(float minimumHeight, float heightRange)
         {
             if (_heights == null) return new byte[0];
