@@ -20,7 +20,9 @@ namespace Sandglass.Persistence
         [System.Serializable]
         public class SaveData
         {
-            public int version = 2;
+            public int version = 3;
+            public float heightMin;
+            public float heightRange;
             public int coins;
             public int glass;
             public int toolTier;
@@ -109,7 +111,9 @@ namespace Sandglass.Persistence
                     soldVolume = _stand != null ? _stand.SoldVolume : 0f,
                     maxDepth = BeachGame.Instance != null ? BeachGame.Instance.MaxDepth : 0f,
                     playTime = _startTime > 0f ? Time.time - _startTime : 0f,
-                    heights = System.Convert.ToBase64String(_sand.ExportHeights()),
+                    heightMin = _sand.BaseHeight,
+                    heightRange = Mathf.Max(0.01f, _sand.PeakHeight * 1.05f),
+                    heights = System.Convert.ToBase64String(_sand.ExportHeights(_sand.BaseHeight, Mathf.Max(0.01f, _sand.PeakHeight * 1.05f))),
                     finds = new System.Collections.Generic.List<SandFind>(_finds != null ? _finds.Finds : new SandFind[0])
                 };
 
