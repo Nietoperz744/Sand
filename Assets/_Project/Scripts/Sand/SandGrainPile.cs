@@ -242,7 +242,13 @@ namespace Sandglass.Sand
             _bounds = new Bounds[count];
             _localOrigins = new Vector3[count];
 
-            var rotation = transform.rotation;
+            // Transform local chunk extents into a conservative world-space AABB.
+            // Rotating the extents vector directly underestimates bounds on some axes,
+            // which makes frustum culling drop visible grains on a rotated pile.
+            var localToWorld = transform.localToWorldMatrix;
+            var axisX = localToWorld.MultiplyVector(Vector3.right);
+            var axisY = localToWorld.MultiplyVector(Vector3.up);
+            var axisZ = localToWorld.MultiplyVector(Vector3.forward);
 
             for (var z = 0; z < _gridSize; z++)
             {
@@ -256,11 +262,12 @@ namespace Sandglass.Sand
 
                     var localCenter = origin + new Vector3(chunkSize * 0.5f, height * 0.45f, chunkSize * 0.5f);
                     var localExtents = new Vector3(chunkSize * 0.8f, height * 0.6f, chunkSize * 0.8f);
-                    var turned = rotation * localExtents;
+                    var worldExtents = new Vector3(
+                        Mathf.Abs(axisX.x) * localExtents.x + Mathf.Abs(axisY.x) * localExtents.y + Mathf.Abs(axisZ.x) * localExtents.z,
+                        Mathf.Abs(axisX.y) * localExtents.x + Mathf.Abs(axisY.y) * localExtents.y + Mathf.Abs(axisZ.y) * localExtents.z,
+                        Mathf.Abs(axisX.z) * localExtents.x + Mathf.Abs(axisY.z) * localExtents.y + Mathf.Abs(axisZ.z) * localExtents.z);
 
-                    _bounds[i] = new Bounds(
-                        transform.TransformPoint(localCenter),
-                        new Vector3(Mathf.Abs(turned.x), Mathf.Abs(turned.y), Mathf.Abs(turned.z)));
+                    _bounds[i] = new Bounds(transform.TransformPoint(localCenter), worldExtents * 2f);
                 }
             }
         }
