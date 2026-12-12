@@ -57,6 +57,7 @@ namespace Sandglass.Sand
         Mesh _mesh;
 
         float[] _heights;
+        float[] _initialHeights;
         float[] _dirtyHeights;
 
         float _cellSize;
@@ -139,6 +140,9 @@ namespace Sandglass.Sand
                     _heights[z * n + x] = Mathf.Max(baseHeight, h);
                 }
             }
+
+            // Keep the generated surface as the reference for measuring actual excavation.
+            _initialHeights = (float[])_heights.Clone();
 
             if (_mesh == null)
             {
@@ -422,6 +426,24 @@ namespace Sandglass.Sand
             }
 
             _dirty = true;
+        }
+
+        /// <summary>Captures the current surface as the undug reference shape.</summary>
+        public void CaptureBaseline()
+        {
+            if (_heights != null) _initialHeights = (float[])_heights.Clone();
+        }
+
+        /// <summary>Deepest current excavation below the original surface, in metres.</summary>
+        public float DeepestExcavationDepth()
+        {
+            if (_heights == null || _initialHeights == null || _initialHeights.Length != _heights.Length)
+                return 0f;
+
+            var deepest = 0f;
+            for (var i = 0; i < _heights.Length; i++)
+                deepest = Mathf.Max(deepest, _initialHeights[i] - _heights[i]);
+            return deepest;
         }
 
         /// <summary>Deepest point of the sand, in the same space as SampleHeight.</summary>
