@@ -69,8 +69,10 @@ and the grains follow the dug surface, so a scoop changes the heap itself.
 | Brush | `PlayerScoop` > **Brush Radius** and **Brush Rate** |
 | Grain count | `Sand_GrainPile` > **Grains Per Cubic Meter** |
 
-The save format is version 2. A save from the older flat-beach version is ignored, because
-the shape of the beach changed.
+The save format is version 3. New saves record the height range used by the active sand field,
+so taller or thicker custom piles keep their shape after loading. Version 2 saves remain readable
+using their original 0–3 m encoding. Saves from the older flat-beach version are still ignored,
+because the shape of the beach changed.
 
 `Sand_GrainPile` is a pile of grains. `SandGrainPile` generates them per 0.4 m chunk from a seed,
 culls chunks outside the view and the 25 m range, keeps a cache of built chunks, and draws at most
@@ -137,7 +139,7 @@ when the model has none.
 | `WeighHut` | The hut shell. The game fills it with the scale and the bin |
 | `CounterScale` | The counter upgrade station |
 | `TailingsBin` | Gives sand back |
-| `SandPile` | Hides the template pile mesh |
+| `SandPile` | Replaces the template pile; the dig heightfield derives its footprint and height from the model's renderer bounds |
 | `Beach` | Hides the template ground |
 | `Water` | Hides the template water |
 | `PlayerSpawn` | The player starts here, facing the model's forward |
@@ -187,4 +189,4 @@ Play time. `peakHeight` on `Sand_Beach` is set by that step.
 - The counter and the weigh hut read the same `Wallet`, so the coin count is always one number.
 - Machines take bulk sand, finds only come out by hand. That rule is the game's identity.
 
-Rebuild the greybox scene at any time with `Sandglass > Build Template Scene`. The builder deletes and recreates the scene, the volume profile and the sand mesh asset.
+Rebuild the greybox scene with `Sandglass > Build Template Scene` only when you intend to replace it. The builder opens a new scene in Single mode and deletes/recreates the volume profile and sand mesh assets; back up the project and any custom scenes that reference those assets first.
