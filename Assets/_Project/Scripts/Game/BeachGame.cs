@@ -157,6 +157,8 @@ namespace Sandglass.Game
 
             _hud.StatusLine = () => _orders.Status;
             _save.Init(_sand, _wallet, _finds, _tools, _stand, _orders, _mood, _hud);
+            _orders.Changed += _save.MarkDirty;
+            _mood.Changed += _save.MarkDirty;
 
             // Digging changes the beach, so it must reach the save even with no coins in it.
             _sand.Brushed += (_, __) => _save.MarkDirty();
