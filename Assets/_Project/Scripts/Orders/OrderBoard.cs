@@ -60,6 +60,7 @@ namespace Sandglass.Orders
         float _delivered;
 
         public int Index { get; private set; }
+        public float Delivered => _delivered;
 
         public void Init(Wallet wallet, PlayerScoop scoop, GameHud hud)
         {
@@ -74,6 +75,14 @@ namespace Sandglass.Orders
             Index = Mathf.Max(0, index);
             _current = Make(Index);
             _delivered = 0f;
+        }
+
+        /// <summary>Restores an order and its partial sand delivery from a save.</summary>
+        public void SetProgress(int index, float delivered)
+        {
+            SetIndex(index);
+            if (_current != null && !_current.wantsGlass)
+                _delivered = Mathf.Clamp(delivered, 0f, _current.sand);
         }
 
         public string Status
