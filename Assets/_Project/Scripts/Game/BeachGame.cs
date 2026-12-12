@@ -122,7 +122,7 @@ namespace Sandglass.Game
             _orders = UseRole<OrderBoard>(RoleFor(SandRole.Kind.OrderBoard));
             if (_orders == null) _orders = BuildOrderBoard();
             _orders.Init(_wallet, _scoop, _hud);
-            if (data != null) _orders.SetIndex(data.orderIndex);
+            if (data != null) _orders.SetProgress(data.orderIndex, data.orderDelivered);
 
             _furnace = UseRole<SandFurnace>(RoleFor(SandRole.Kind.Furnace));
             if (_furnace == null) _furnace = BuildFurnace();
