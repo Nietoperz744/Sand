@@ -436,6 +436,8 @@ namespace Sandglass.Sand
         }
 
         /// <summary>Packs heights into bytes using the range supplied by the save format.</summary>
+        public byte[] ExportHeights() => ExportHeights(0f, 3f);
+
         public byte[] ExportHeights(float minimumHeight, float heightRange)
         {
             if (_heights == null) return new byte[0];
@@ -451,6 +453,8 @@ namespace Sandglass.Sand
         }
 
         /// <summary>Puts saved heights back and rebuilds the mesh once.</summary>
+        public void ImportHeights(byte[] data) => ImportHeights(data, 0f, 3f);
+
         public void ImportHeights(byte[] data, float minimumHeight, float heightRange)
         {
             if (_heights == null || data == null || data.Length != _heights.Length) return;
