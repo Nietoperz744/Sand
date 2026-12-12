@@ -59,6 +59,8 @@ namespace Sandglass.Orders
         Order _current;
         float _delivered;
 
+        public event System.Action Changed;
+
         public int Index { get; private set; }
         public float Delivered => _delivered;
 
@@ -151,6 +153,7 @@ namespace Sandglass.Orders
 
             var given = _scoop.TakeCarried(Mathf.Min(carried, left));
             _delivered += given;
+            Changed?.Invoke();
             _hud?.Toast($"Delivered {given:0.00} m³");
 
             if (_delivered + 0.001f >= _current.sand) Complete();
