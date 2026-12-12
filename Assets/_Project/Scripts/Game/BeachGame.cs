@@ -101,7 +101,10 @@ namespace Sandglass.Game
                 }
 
                 _wallet.Restore(data.coins, data.glass);
-                MaxDepth = Mathf.Max(0f, data.maxDepth);
+                // Version 2's global-minimum depth metric was invalid for a pile on a larger flat field.
+                MaxDepth = data.version >= 3
+                    ? Mathf.Max(0f, data.maxDepth)
+                    : _sand.DeepestExcavationDepth();
             }
 
             _stand = UseRole<SandSellStand>(RoleFor(SandRole.Kind.Shop));
