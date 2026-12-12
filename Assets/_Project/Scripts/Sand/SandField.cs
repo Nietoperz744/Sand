@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Sandglass.Sand
 {
@@ -161,6 +162,7 @@ namespace Sandglass.Sand
         {
             var n = resolution;
             var vertCount = n * n;
+            _mesh.indexFormat = vertCount > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
 
             _vertices = new Vector3[vertCount];
             _uvs = new Vector2[vertCount];
