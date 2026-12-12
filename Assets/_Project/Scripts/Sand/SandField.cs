@@ -275,7 +275,7 @@ namespace Sandglass.Sand
 
                     var falloff = Mathf.SmoothStep(0f, 1f, 1f - dist / radius);
                     var before = _heights[i];
-                    var after = Mathf.Max(0f, before - depth * falloff);
+                    var after = Mathf.Max(baseHeight, before - depth * falloff);
                     removed += (before - after) * _cellSize * _cellSize;
                     _heights[i] = after;
                 }
@@ -431,23 +431,28 @@ namespace Sandglass.Sand
         }
 
         /// <summary>Packs the heights to bytes for the save file. 3 m range, 1 cm steps.</summary>
-        public byte[] ExportHeights()
+        public byte[] ExportHeights(float minimumHeight, float heightRange)
         {
             if (_heights == null) return new byte[0];
 
+            heightRange = Mathf.Max(0.01f, heightRange);
             var data = new byte[_heights.Length];
             for (var i = 0; i < _heights.Length; i++)
-                data[i] = (byte)Mathf.Clamp(Mathf.RoundToInt(_heights[i] / 3f * 255f), 0, 255);
+            {
+                var normalized = (_heights[i] - minimumHeight) / heightRange;
+                data[i] = (byte)Mathf.Clamp(Mathf.RoundToInt(normalized * 255f), 0, 255);
+            }
             return data;
         }
 
         /// <summary>Puts saved heights back and rebuilds the mesh once.</summary>
-        public void ImportHeights(byte[] data)
+        public void ImportHeights(byte[] data, float minimumHeight, float heightRange)
         {
             if (_heights == null || data == null || data.Length != _heights.Length) return;
 
+            heightRange = Mathf.Max(0.01f, heightRange);
             for (var i = 0; i < _heights.Length; i++)
-                _heights[i] = data[i] / 255f * 3f;
+                _heights[i] = minimumHeight + data[i] / 255f * heightRange;
 
             _dirty = true;
             RebuildMesh();
