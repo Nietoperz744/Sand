@@ -87,7 +87,16 @@ namespace Sandglass.Game
             {
                 if (!string.IsNullOrEmpty(data.heights))
                 {
-                    try { _sand.ImportHeights(System.Convert.FromBase64String(data.heights)); }
+                    try
+                    {
+                        var savedHeights = System.Convert.FromBase64String(data.heights);
+                        // Version 2 stored a fixed 0-3 m range. Version 3 stores the
+                        // range used by the active pile, so taller custom piles survive reloads.
+                        if (data.version >= 3)
+                            _sand.ImportHeights(savedHeights, data.heightMin, data.heightRange);
+                        else
+                            _sand.ImportHeights(savedHeights, 0f, 3f);
+                    }
                     catch (System.Exception e) { Debug.LogWarning($"[Sandglass] Heights in save were unreadable: {e.Message}"); }
                 }
 
