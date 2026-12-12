@@ -76,6 +76,8 @@ namespace Sandglass.World
         Color _ground;
         float _ambient;
 
+        public event System.Action Changed;
+
         public int Index { get; private set; }
 
         public void Init(Light sun, GameHud hud, int index)
@@ -99,6 +101,7 @@ namespace Sandglass.World
         public void SetIndex(int index)
         {
             Index = Mathf.Clamp(index, 0, Presets.Length - 1);
+            Changed?.Invoke();
             _hud?.Toast($"Light: {Presets[Index].Name}", 2.2f);
         }
 

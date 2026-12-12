@@ -59,7 +59,10 @@ namespace Sandglass.Orders
         Order _current;
         float _delivered;
 
+        public event System.Action Changed;
+
         public int Index { get; private set; }
+        public float Delivered => _delivered;
 
         public void Init(Wallet wallet, PlayerScoop scoop, GameHud hud)
         {
@@ -74,6 +77,14 @@ namespace Sandglass.Orders
             Index = Mathf.Max(0, index);
             _current = Make(Index);
             _delivered = 0f;
+        }
+
+        /// <summary>Restores an order and its partial sand delivery from a save.</summary>
+        public void SetProgress(int index, float delivered)
+        {
+            SetIndex(index);
+            if (_current != null && !_current.wantsGlass)
+                _delivered = Mathf.Clamp(delivered, 0f, _current.sand);
         }
 
         public string Status
@@ -142,6 +153,7 @@ namespace Sandglass.Orders
 
             var given = _scoop.TakeCarried(Mathf.Min(carried, left));
             _delivered += given;
+            Changed?.Invoke();
             _hud?.Toast($"Delivered {given:0.00} m³");
 
             if (_delivered + 0.001f >= _current.sand) Complete();

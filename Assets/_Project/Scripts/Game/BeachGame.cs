@@ -87,12 +87,24 @@ namespace Sandglass.Game
             {
                 if (!string.IsNullOrEmpty(data.heights))
                 {
-                    try { _sand.ImportHeights(System.Convert.FromBase64String(data.heights)); }
+                    try
+                    {
+                        var savedHeights = System.Convert.FromBase64String(data.heights);
+                        // Version 2 stored a fixed 0-3 m range. Version 3 stores the
+                        // range used by the active pile, so taller custom piles survive reloads.
+                        if (data.version >= 3)
+                            _sand.ImportHeights(savedHeights, data.heightMin, data.heightRange);
+                        else
+                            _sand.ImportHeights(savedHeights, 0f, 3f);
+                    }
                     catch (System.Exception e) { Debug.LogWarning($"[Sandglass] Heights in save were unreadable: {e.Message}"); }
                 }
 
                 _wallet.Restore(data.coins, data.glass);
-                MaxDepth = Mathf.Max(0f, data.maxDepth);
+                // Version 2's global-minimum depth metric was invalid for a pile on a larger flat field.
+                MaxDepth = data.version >= 3
+                    ? Mathf.Max(0f, data.maxDepth)
+                    : _sand.DeepestExcavationDepth();
             }
 
             _stand = UseRole<SandSellStand>(RoleFor(SandRole.Kind.Shop));
@@ -103,6 +115,7 @@ namespace Sandglass.Game
             _finds = gameObject.AddComponent<SandFindField>();
             _finds.Init(_sand, _wallet, _hud, 7717, data == null);
             if (data != null) _finds.ApplyStates(data.finds);
+            else _sand.CaptureBaseline();
             _finds.Changed += () => _save.MarkDirty();
 
             _tools = UseRole<ToolLadder>(RoleFor(SandRole.Kind.ToolRack));
@@ -113,7 +126,7 @@ namespace Sandglass.Game
             _orders = UseRole<OrderBoard>(RoleFor(SandRole.Kind.OrderBoard));
             if (_orders == null) _orders = BuildOrderBoard();
             _orders.Init(_wallet, _scoop, _hud);
-            if (data != null) _orders.SetIndex(data.orderIndex);
+            if (data != null) _orders.SetProgress(data.orderIndex, data.orderDelivered);
 
             _furnace = UseRole<SandFurnace>(RoleFor(SandRole.Kind.Furnace));
             if (_furnace == null) _furnace = BuildFurnace();
@@ -148,6 +161,8 @@ namespace Sandglass.Game
 
             _hud.StatusLine = () => _orders.Status;
             _save.Init(_sand, _wallet, _finds, _tools, _stand, _orders, _mood, _hud);
+            _orders.Changed += _save.MarkDirty;
+            _mood.Changed += _save.MarkDirty;
 
             // Digging changes the beach, so it must reach the save even with no coins in it.
             _sand.Brushed += (_, __) => _save.MarkDirty();
@@ -168,8 +183,9 @@ namespace Sandglass.Game
             if (Time.time < _nextDepthCheck) return;
             _nextDepthCheck = Time.time + 0.5f;
 
-            var localLow = _sand.LowestHeight() - _sand.transform.position.y;
-            var deepest = _sand.BaseHeight + _sand.PeakHeight - localLow;
+            // Compare against the original surface at each cell. The field extends well
+            // beyond the pile, so its global minimum is not a meaningful dig-depth measure.
+            var deepest = _sand.DeepestExcavationDepth();
             if (deepest > MaxDepth + 0.001f)
             {
                 MaxDepth = deepest;
@@ -535,25 +551,58 @@ namespace Sandglass.Game
         /// </summary>
         void SetupPile()
         {
-            var pile = FindAnyObjectByType<SandGrainPile>();
-            if (pile == null) return;
+            // A custom SandPile role hides the template object before this runs, so
+            // prefer the selected role and derive its footprint when it has no grain renderer.
+            var pileRole = RoleFor(SandRole.Kind.SandPile);
+            var pile = pileRole != null
+                ? pileRole.GetComponent<SandGrainPile>()
+                : FindAnyObjectByType<SandGrainPile>();
 
-            var center = pile.transform.position;
-            var radius = Mathf.Max(1f, pile.Radius);
-            var height = Mathf.Max(0.5f, pile.Height);
+            Vector3 center;
+            float radius;
+            float height;
+
+            if (pile != null)
+            {
+                center = pile.transform.position;
+                radius = Mathf.Max(1f, pile.Radius);
+                height = Mathf.Max(0.5f, pile.Height);
+            }
+            else if (pileRole != null)
+            {
+                var renderers = pileRole.GetComponentsInChildren<Renderer>();
+                if (renderers.Length == 0)
+                {
+                    Debug.LogWarning("[Sandglass] SandPile role has no Renderer; using the flat beach.");
+                    return;
+                }
+
+                var bounds = renderers[0].bounds;
+                for (var i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+                center = bounds.center;
+                radius = Mathf.Max(1f, bounds.extents.x, bounds.extents.z);
+                height = Mathf.Max(0.5f, bounds.size.y);
+            }
+            else
+            {
+                return;
+            }
 
             _sand.BuildPileMound(center.x, center.z, radius, height);
             _sand.SetDigArea(new Vector2(center.x, center.z), radius + 0.15f);
 
-            // The heightfield is the pile now, so the fixed mound mesh must go.
-            var core = pile.GetComponent<MeshRenderer>();
-            if (core != null) core.enabled = false;
+            if (pile != null)
+            {
+                // The heightfield is the pile now, so the fixed mound mesh must go.
+                var core = pile.GetComponent<MeshRenderer>();
+                if (core != null) core.enabled = false;
 
-            var hull = pile.GetComponent<Collider>();
-            if (hull != null) hull.enabled = false;
+                var hull = pile.GetComponent<Collider>();
+                if (hull != null) hull.enabled = false;
 
-            pile.SetGround(_sand);
-            pile.MaxChunkBuildsPerFrame = 8;
+                pile.SetGround(_sand);
+                pile.MaxChunkBuildsPerFrame = 8;
+            }
         }
 
         /// <summary>Your own pile, beach or water replaces the template mesh. Spawn moves the player.</summary>

@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Sandglass.Sand
 {
@@ -47,6 +48,8 @@ namespace Sandglass.Sand
 
         /// <summary>Raised after a brush stroke: the point and the volume of sand removed.</summary>
         public event Action<Vector3, float> Brushed;
+        /// <summary>Raised by surface removal only, not by pouring sand back in.</summary>
+        public event Action<Vector3, float> Dug;
 
         Vector3[] _vertices;
         Vector2[] _uvs;
@@ -54,6 +57,7 @@ namespace Sandglass.Sand
         Mesh _mesh;
 
         float[] _heights;
+        float[] _initialHeights;
         float[] _dirtyHeights;
 
         float _cellSize;
@@ -137,6 +141,9 @@ namespace Sandglass.Sand
                 }
             }
 
+            // Keep the generated surface as the reference for measuring actual excavation.
+            _initialHeights = (float[])_heights.Clone();
+
             if (_mesh == null)
             {
                 _mesh = new Mesh { name = "SandHeightfield" };
@@ -159,6 +166,7 @@ namespace Sandglass.Sand
         {
             var n = resolution;
             var vertCount = n * n;
+            _mesh.indexFormat = vertCount > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
 
             _vertices = new Vector3[vertCount];
             _uvs = new Vector2[vertCount];
@@ -275,7 +283,7 @@ namespace Sandglass.Sand
 
                     var falloff = Mathf.SmoothStep(0f, 1f, 1f - dist / radius);
                     var before = _heights[i];
-                    var after = Mathf.Max(0f, before - depth * falloff);
+                    var after = Mathf.Max(baseHeight, before - depth * falloff);
                     removed += (before - after) * _cellSize * _cellSize;
                     _heights[i] = after;
                 }
@@ -284,6 +292,7 @@ namespace Sandglass.Sand
             Relax(minX, maxX, minZ, maxZ);
             _dirty = true;
             Brushed?.Invoke(worldPoint, removed);
+            Dug?.Invoke(worldPoint, removed);
             return removed;
         }
 
@@ -419,6 +428,24 @@ namespace Sandglass.Sand
             _dirty = true;
         }
 
+        /// <summary>Captures the current surface as the undug reference shape.</summary>
+        public void CaptureBaseline()
+        {
+            if (_heights != null) _initialHeights = (float[])_heights.Clone();
+        }
+
+        /// <summary>Deepest current excavation below the original surface, in metres.</summary>
+        public float DeepestExcavationDepth()
+        {
+            if (_heights == null || _initialHeights == null || _initialHeights.Length != _heights.Length)
+                return 0f;
+
+            var deepest = 0f;
+            for (var i = 0; i < _heights.Length; i++)
+                deepest = Mathf.Max(deepest, _initialHeights[i] - _heights[i]);
+            return deepest;
+        }
+
         /// <summary>Deepest point of the sand, in the same space as SampleHeight.</summary>
         public float LowestHeight()
         {
@@ -430,24 +457,33 @@ namespace Sandglass.Sand
             return transform.position.y + low;
         }
 
-        /// <summary>Packs the heights to bytes for the save file. 3 m range, 1 cm steps.</summary>
-        public byte[] ExportHeights()
+        /// <summary>Packs heights into bytes using the range supplied by the save format.</summary>
+        public byte[] ExportHeights() => ExportHeights(0f, 3f);
+
+        public byte[] ExportHeights(float minimumHeight, float heightRange)
         {
             if (_heights == null) return new byte[0];
 
+            heightRange = Mathf.Max(0.01f, heightRange);
             var data = new byte[_heights.Length];
             for (var i = 0; i < _heights.Length; i++)
-                data[i] = (byte)Mathf.Clamp(Mathf.RoundToInt(_heights[i] / 3f * 255f), 0, 255);
+            {
+                var normalized = (_heights[i] - minimumHeight) / heightRange;
+                data[i] = (byte)Mathf.Clamp(Mathf.RoundToInt(normalized * 255f), 0, 255);
+            }
             return data;
         }
 
         /// <summary>Puts saved heights back and rebuilds the mesh once.</summary>
-        public void ImportHeights(byte[] data)
+        public void ImportHeights(byte[] data) => ImportHeights(data, 0f, 3f);
+
+        public void ImportHeights(byte[] data, float minimumHeight, float heightRange)
         {
             if (_heights == null || data == null || data.Length != _heights.Length) return;
 
+            heightRange = Mathf.Max(0.01f, heightRange);
             for (var i = 0; i < _heights.Length; i++)
-                _heights[i] = data[i] / 255f * 3f;
+                _heights[i] = minimumHeight + data[i] / 255f * heightRange;
 
             _dirty = true;
             RebuildMesh();

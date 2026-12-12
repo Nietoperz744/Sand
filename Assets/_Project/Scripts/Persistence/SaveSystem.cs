@@ -20,12 +20,15 @@ namespace Sandglass.Persistence
         [System.Serializable]
         public class SaveData
         {
-            public int version = 2;
+            public int version = 3;
+            public float heightMin;
+            public float heightRange;
             public int coins;
             public int glass;
             public int toolTier;
             public int priceLevel;
             public int orderIndex;
+            public float orderDelivered;
             public int mood;
             public float soldVolume;
             public float maxDepth;
@@ -105,11 +108,16 @@ namespace Sandglass.Persistence
                     toolTier = _tools != null ? _tools.Tier : 0,
                     priceLevel = _stand != null ? _stand.PriceLevel : 1,
                     orderIndex = _orders != null ? _orders.Index : 0,
+                    orderDelivered = _orders != null ? _orders.Delivered : 0f,
                     mood = _mood != null ? _mood.Index : 0,
                     soldVolume = _stand != null ? _stand.SoldVolume : 0f,
                     maxDepth = BeachGame.Instance != null ? BeachGame.Instance.MaxDepth : 0f,
                     playTime = _startTime > 0f ? Time.time - _startTime : 0f,
-                    heights = System.Convert.ToBase64String(_sand.ExportHeights()),
+                    heightMin = Mathf.Min(0f, _sand.BaseHeight),
+                    heightRange = Mathf.Max(0.01f, _sand.BaseHeight + _sand.PeakHeight * 1.05f - Mathf.Min(0f, _sand.BaseHeight)),
+                    heights = System.Convert.ToBase64String(_sand.ExportHeights(
+                        Mathf.Min(0f, _sand.BaseHeight),
+                        Mathf.Max(0.01f, _sand.BaseHeight + _sand.PeakHeight * 1.05f - Mathf.Min(0f, _sand.BaseHeight)))),
                     finds = new System.Collections.Generic.List<SandFind>(_finds != null ? _finds.Finds : new SandFind[0])
                 };
 
