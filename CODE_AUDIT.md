@@ -41,6 +41,7 @@ Reviewed the project scripts, the runtime-generated beach setup, the template sc
    - Progress now compares each current heightfield cell with the original surface at that cell.
    - The previous global-minimum calculation included the flat area around the pile and could report the full pile height as already excavated on the first update.
    - New games capture the initial baseline after find domes are created; loaded games keep the generated baseline and compare it with restored heights.
+   - Version 2 saves recompute current excavation depth on load because their stored maximum-depth value came from the invalid global-minimum calculation.
 
 9. **Rotated pile grain culling**
    - Fixed chunk world-space AABBs. The previous code rotated the extents vector directly, which underestimates bounds on some axes.
