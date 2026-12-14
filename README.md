@@ -229,3 +229,23 @@ The project uses URP **17.6.0** and the Input System package **1.20.0**. Open th
 5. Press **Play** and try the movement and digging controls.
 
 If Unity prompts to import or resolve packages, let that process finish before judging the scene. Keep the project’s `.meta` files when moving assets between folders or machines; Unity uses them to preserve asset references.
+
+
+## Controls
+
+| Input | Action |
+|---|---|
+| `WASD` | Move |
+| Mouse | Look around |
+| `Shift` | Sprint |
+| `Space` | Jump |
+| `C` | Crouch |
+| Hold `LMB` on sand | Scoop sand |
+| Hold `RMB` on sand | Brush away a thin layer |
+| `E` | Take a revealed find, use a station, or tip the tool when nothing is interactable |
+| `F5` | Save |
+| `T` | Cycle the beach lighting mood |
+| `M` | Toggle sound |
+| `Esc` | Unlock the cursor |
+
+A left click on the game view locks the cursor again after it has been released. Scooping and brushing are hold actions, so keep the relevant mouse button pressed to continue working.
