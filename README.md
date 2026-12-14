@@ -199,3 +199,12 @@ Play time. `peakHeight` on `Sand_Beach` is set by that step.
 - Machines take bulk sand, finds only come out by hand. That rule is the game's identity.
 
 Rebuild the greybox scene with `Sandglass > Build Template Scene` only when you intend to replace it. The builder opens a new scene in Single mode and deletes/recreates the volume profile and sand mesh assets; back up the project and any custom scenes that reference those assets first.
+
+
+## Project overview
+
+**Sandglass** is a first-person beach-digging game prototype built on a Unity 6 template. Its central loop is deliberately tactile: shape a sand pile, uncover buried objects carefully, sell useful material and finds, then reinvest the earnings into better tools and stations.
+
+The project combines a deformable heightfield with streamed visual grains. The grains provide the close-up look and loose-particle feedback; the heightfield is the authoritative surface used for digging and movement. The wider game loop adds finds, sand layers, orders, glass production, upgrades and persistent progress.
+
+The repository is a Unity project/template rather than a prebuilt standalone game release. Open it in the Unity Editor to explore and run the current prototype.
