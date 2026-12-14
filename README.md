@@ -7,6 +7,15 @@ Unity 6 template for the beach sand game described in `gamedesign.txt`.
 - Renderer: PC URP asset, Linear colour space, sun soft shadows
 - Active input handling: **Input System Package (New)** only
 
+## Contents
+
+- [Project overview](#project-overview)
+- [Requirements and setup](#requirements-and-setup)
+- [Controls](#controls)
+- [Gameplay tips](#gameplay-tips)
+- [Custom content workflow](#custom-content-workflow)
+- [Save data and troubleshooting](#save-data-and-troubleshooting)
+
 ## What is in the template
 
 | Path | Content |
@@ -190,3 +199,100 @@ Play time. `peakHeight` on `Sand_Beach` is set by that step.
 - Machines take bulk sand, finds only come out by hand. That rule is the game's identity.
 
 Rebuild the greybox scene with `Sandglass > Build Template Scene` only when you intend to replace it. The builder opens a new scene in Single mode and deletes/recreates the volume profile and sand mesh assets; back up the project and any custom scenes that reference those assets first.
+
+
+## Project overview
+
+**Sandglass** is a first-person beach-digging game prototype built on a Unity 6 template. Its central loop is deliberately tactile: shape a sand pile, uncover buried objects carefully, sell useful material and finds, then reinvest the earnings into better tools and stations.
+
+The project combines a deformable heightfield with streamed visual grains. The grains provide the close-up look and loose-particle feedback; the heightfield is the authoritative surface used for digging and movement. The wider game loop adds finds, sand layers, orders, glass production, upgrades and persistent progress.
+
+The repository is a Unity project/template rather than a prebuilt standalone game release. Open it in the Unity Editor to explore and run the current prototype.
+
+
+## Requirements and setup
+
+### Required software
+
+- **Unity Hub** with Unity Editor **6000.6.12f1**.
+- A desktop environment supported by that Unity Editor version.
+- Git, if you are cloning the repository rather than downloading it as an archive.
+
+The project uses URP **17.6.0** and the Input System package **1.20.0**. Open the project through Unity Hub and allow Unity Package Manager to resolve the packages before entering Play mode.
+
+### First launch
+
+1. Clone or download this repository.
+2. In Unity Hub, choose **Add** and select the project folder.
+3. Open it with Unity **6000.6.12f1**.
+4. Open `Assets/_Project/Scenes/Beach_Template.unity`.
+5. Press **Play** and try the movement and digging controls.
+
+If Unity prompts to import or resolve packages, let that process finish before judging the scene. Keep the project’s `.meta` files when moving assets between folders or machines; Unity uses them to preserve asset references.
+
+
+## Controls
+
+| Input | Action |
+|---|---|
+| `WASD` | Move |
+| Mouse | Look around |
+| `Shift` | Sprint |
+| `Space` | Jump |
+| `C` | Crouch |
+| Hold `LMB` on sand | Scoop sand |
+| Hold `RMB` on sand | Brush away a thin layer |
+| `E` | Take a revealed find, use a station, or tip the tool when nothing is interactable |
+| `F5` | Save |
+| `T` | Cycle the beach lighting mood |
+| `M` | Toggle sound |
+| `Esc` | Unlock the cursor |
+
+A left click on the game view locks the cursor again after it has been released. Scooping and brushing are hold actions, so keep the relevant mouse button pressed to continue working.
+
+
+## Gameplay tips
+
+- **Brush around buried finds.** A full shovel dig directly over a find can chip it and reduce its value; brushing exposes it more gently.
+- **Pay attention to depth.** The sand changes through four strata. Deeper layers have different colours, find tables and story lines.
+- **Sell and reinvest.** The stand is the basic source of income. Tool upgrades increase how much sand you can collect, while the weigh-hut upgrade improves the counter price.
+- **Use the noticeboard.** Orders pay more than the standard stand sale and can request either sand or glass.
+- **Turn sand into glass.** Feed sand into the furnace, then sell the resulting ingots or use them to complete orders.
+- **Save before experimenting with scene changes.** The template scene builder is intentionally destructive to the generated greybox scene and related generated assets.
+
+The game is designed around the difference between bulk material and valuable finds: machines process sand, while finds are recovered by hand.
+
+
+## Custom content workflow
+
+### Replacing a world station or prop
+
+Use the **Sand Role** component to tell the runtime what a custom scene object represents. Add the component to the model, choose one role, position and scale the model in the scene, then press Play. The matching template placeholder is removed when the custom role is detected.
+
+For stations that need separate gameplay components, you can add those components yourself and configure their values. If they are absent, the game supplies the default gameplay component. Use separate child objects when one building contains multiple independently interactive stations; each object should have its own role.
+
+### Replacing the shovel or adding another sand tool
+
+The player interaction talks to the `SandTool` base component rather than a specific shovel model. A custom tool therefore needs a `SandTool` component and the relevant fill/tip references. Add a `FillVolume` child where the visible sand should sit, attach `SandToolFill`, assign its material and connect the references on `SandTool`.
+
+If the model uses an Animator, configure the scoop and tip triggers and timing values. A tool without an Animator can drive the corresponding calls from its own script. When replacing the demo shovel, assign the new tool to `PlayerScoop` and remove the old `HandShovelTool` component if it is no longer needed.
+
+
+## Save data and troubleshooting
+
+### Save data
+
+The current save format is **version 3**. The game stores its JSON save at `Sandglass/save.json` inside the player data folder. It includes the editable sand heights, recovered finds, wallet, tool tier, counter level and active orders. The game saves with **F5**, autosaves after changes, and saves again when quitting.
+
+Version 2 saves remain readable using their original height encoding. Saves from the older flat-beach layout are ignored because the terrain representation changed.
+
+### Common checks
+
+- **The project opens with missing packages:** allow Unity Package Manager to finish resolving the package versions listed near the top of this README.
+- **Input does not respond:** check that Active Input Handling is set to **Input System Package (New)**, as expected by this project.
+- **A custom model does not replace a placeholder:** confirm that the model has a configured **Sand Role**, is active in the scene and has the intended role.
+- **A custom tool does not show sand:** check the `FillVolume`, `SandToolFill`, grain material and references on `SandTool`.
+- **The sand pile looks empty outside Play mode:** the streamed grain rendering is a Play-mode feature; the Editor shows the dark mound underneath.
+- **A rebuilt scene removed custom work:** the scene builder replaces the greybox scene and generated volume-profile/sand-mesh assets. Restore a backup or reapply the custom scene changes.
+
+For scene-builder changes, make a project backup first. Do not run **Sandglass > Build Template Scene** just to refresh a scene that already contains custom work.
