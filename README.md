@@ -261,3 +261,18 @@ A left click on the game view locks the cursor again after it has been released.
 - **Save before experimenting with scene changes.** The template scene builder is intentionally destructive to the generated greybox scene and related generated assets.
 
 The game is designed around the difference between bulk material and valuable finds: machines process sand, while finds are recovered by hand.
+
+
+## Custom content workflow
+
+### Replacing a world station or prop
+
+Use the **Sand Role** component to tell the runtime what a custom scene object represents. Add the component to the model, choose one role, position and scale the model in the scene, then press Play. The matching template placeholder is removed when the custom role is detected.
+
+For stations that need separate gameplay components, you can add those components yourself and configure their values. If they are absent, the game supplies the default gameplay component. Use separate child objects when one building contains multiple independently interactive stations; each object should have its own role.
+
+### Replacing the shovel or adding another sand tool
+
+The player interaction talks to the `SandTool` base component rather than a specific shovel model. A custom tool therefore needs a `SandTool` component and the relevant fill/tip references. Add a `FillVolume` child where the visible sand should sit, attach `SandToolFill`, assign its material and connect the references on `SandTool`.
+
+If the model uses an Animator, configure the scoop and tip triggers and timing values. A tool without an Animator can drive the corresponding calls from its own script. When replacing the demo shovel, assign the new tool to `PlayerScoop` and remove the old `HandShovelTool` component if it is no longer needed.
