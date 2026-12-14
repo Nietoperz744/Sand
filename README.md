@@ -249,3 +249,15 @@ If Unity prompts to import or resolve packages, let that process finish before j
 | `Esc` | Unlock the cursor |
 
 A left click on the game view locks the cursor again after it has been released. Scooping and brushing are hold actions, so keep the relevant mouse button pressed to continue working.
+
+
+## Gameplay tips
+
+- **Brush around buried finds.** A full shovel dig directly over a find can chip it and reduce its value; brushing exposes it more gently.
+- **Pay attention to depth.** The sand changes through four strata. Deeper layers have different colours, find tables and story lines.
+- **Sell and reinvest.** The stand is the basic source of income. Tool upgrades increase how much sand you can collect, while the weigh-hut upgrade improves the counter price.
+- **Use the noticeboard.** Orders pay more than the standard stand sale and can request either sand or glass.
+- **Turn sand into glass.** Feed sand into the furnace, then sell the resulting ingots or use them to complete orders.
+- **Save before experimenting with scene changes.** The template scene builder is intentionally destructive to the generated greybox scene and related generated assets.
+
+The game is designed around the difference between bulk material and valuable finds: machines process sand, while finds are recovered by hand.
