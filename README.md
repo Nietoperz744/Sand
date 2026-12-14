@@ -208,3 +208,24 @@ Rebuild the greybox scene with `Sandglass > Build Template Scene` only when you 
 The project combines a deformable heightfield with streamed visual grains. The grains provide the close-up look and loose-particle feedback; the heightfield is the authoritative surface used for digging and movement. The wider game loop adds finds, sand layers, orders, glass production, upgrades and persistent progress.
 
 The repository is a Unity project/template rather than a prebuilt standalone game release. Open it in the Unity Editor to explore and run the current prototype.
+
+
+## Requirements and setup
+
+### Required software
+
+- **Unity Hub** with Unity Editor **6000.6.12f1**.
+- A desktop environment supported by that Unity Editor version.
+- Git, if you are cloning the repository rather than downloading it as an archive.
+
+The project uses URP **17.6.0** and the Input System package **1.20.0**. Open the project through Unity Hub and allow Unity Package Manager to resolve the packages before entering Play mode.
+
+### First launch
+
+1. Clone or download this repository.
+2. In Unity Hub, choose **Add** and select the project folder.
+3. Open it with Unity **6000.6.12f1**.
+4. Open `Assets/_Project/Scenes/Beach_Template.unity`.
+5. Press **Play** and try the movement and digging controls.
+
+If Unity prompts to import or resolve packages, let that process finish before judging the scene. Keep the project’s `.meta` files when moving assets between folders or machines; Unity uses them to preserve asset references.
