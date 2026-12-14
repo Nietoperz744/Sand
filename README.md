@@ -276,3 +276,23 @@ For stations that need separate gameplay components, you can add those component
 The player interaction talks to the `SandTool` base component rather than a specific shovel model. A custom tool therefore needs a `SandTool` component and the relevant fill/tip references. Add a `FillVolume` child where the visible sand should sit, attach `SandToolFill`, assign its material and connect the references on `SandTool`.
 
 If the model uses an Animator, configure the scoop and tip triggers and timing values. A tool without an Animator can drive the corresponding calls from its own script. When replacing the demo shovel, assign the new tool to `PlayerScoop` and remove the old `HandShovelTool` component if it is no longer needed.
+
+
+## Save data and troubleshooting
+
+### Save data
+
+The current save format is **version 3**. The game stores its JSON save at `Sandglass/save.json` inside the player data folder. It includes the editable sand heights, recovered finds, wallet, tool tier, counter level and active orders. The game saves with **F5**, autosaves after changes, and saves again when quitting.
+
+Version 2 saves remain readable using their original height encoding. Saves from the older flat-beach layout are ignored because the terrain representation changed.
+
+### Common checks
+
+- **The project opens with missing packages:** allow Unity Package Manager to finish resolving the package versions listed near the top of this README.
+- **Input does not respond:** check that Active Input Handling is set to **Input System Package (New)**, as expected by this project.
+- **A custom model does not replace a placeholder:** confirm that the model has a configured **Sand Role**, is active in the scene and has the intended role.
+- **A custom tool does not show sand:** check the `FillVolume`, `SandToolFill`, grain material and references on `SandTool`.
+- **The sand pile looks empty outside Play mode:** the streamed grain rendering is a Play-mode feature; the Editor shows the dark mound underneath.
+- **A rebuilt scene removed custom work:** the scene builder replaces the greybox scene and generated volume-profile/sand-mesh assets. Restore a backup or reapply the custom scene changes.
+
+For scene-builder changes, make a project backup first. Do not run **Sandglass > Build Template Scene** just to refresh a scene that already contains custom work.
