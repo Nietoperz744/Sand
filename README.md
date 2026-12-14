@@ -7,6 +7,15 @@ Unity 6 template for the beach sand game described in `gamedesign.txt`.
 - Renderer: PC URP asset, Linear colour space, sun soft shadows
 - Active input handling: **Input System Package (New)** only
 
+## Contents
+
+- [Project overview](#project-overview)
+- [Requirements and setup](#requirements-and-setup)
+- [Controls](#controls)
+- [Gameplay tips](#gameplay-tips)
+- [Custom content workflow](#custom-content-workflow)
+- [Save data and troubleshooting](#save-data-and-troubleshooting)
+
 ## What is in the template
 
 | Path | Content |
