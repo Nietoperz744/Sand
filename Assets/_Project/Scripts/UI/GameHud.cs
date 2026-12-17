@@ -25,6 +25,8 @@ namespace Sandglass.UI
         float _detectorDistance;
         float _detectorUntil;
 
+        static readonly string[] DetectorDirections = { "↑", "↗", "→", "↘", "↓", "↙", "←", "↖" };
+
         GUIStyle _label;
         GUIStyle _small;
         GUIStyle _big;
@@ -159,10 +161,9 @@ namespace Sandglass.UI
         {
             if (Time.time > _detectorUntil) return;
 
-            var directions = new[] { "↑", "↗", "→", "↘", "↓", "↙", "←", "↖" };
-            var index = Mathf.RoundToInt(_detectorBearing / 45f) % 8;
-            if (index < 0) index += 8;
-            var arrow = directions[index];
+            var index = Mathf.RoundToInt(_detectorBearing / 45f) % DetectorDirections.Length;
+            if (index < 0) index += DetectorDirections.Length;
+            var arrow = DetectorDirections[index];
             var remaining = Mathf.Clamp01((_detectorUntil - Time.time) / 0.45f);
             var rect = new Rect(Screen.width * 0.5f - 116f, 64f, 232f, 48f);
             Fill(rect, new Color(0.10f, 0.16f, 0.15f, 0.78f * remaining));
