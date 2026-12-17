@@ -246,14 +246,18 @@ If Unity prompts to import or resolve packages, let that process finish before j
 | `F5` | Save |
 | `T` | Cycle the beach lighting mood |
 | `M` | Toggle sound |
+| `Q` | Pulse the buried-find detector (6 s cooldown) |
 | `Esc` | Unlock the cursor |
 
 A left click on the game view locks the cursor again after it has been released. Scooping and brushing are hold actions, so keep the relevant mouse button pressed to continue working.
+
+Press `Q` to pulse the detector. For three seconds it shows an arrow and approximate distance to the nearest uncollected find within 28 m. It does not reveal or collect the object; you still need to dig and brush carefully. The detector recharges for six seconds between pulses.
 
 
 ## Gameplay tips
 
 - **Brush around buried finds.** A full shovel dig directly over a find can chip it and reduce its value; brushing exposes it more gently.
+- **Use the detector when you lose the trail.** A `Q` pulse points toward the nearest uncollected find, but the short signal means you still have to search the sand yourself.
 - **Pay attention to depth.** The sand changes through four strata. Deeper layers have different colours, find tables and story lines.
 - **Sell and reinvest.** The stand is the basic source of income. Tool upgrades increase how much sand you can collect, while the weigh-hut upgrade improves the counter price.
 - **Use the noticeboard.** Orders pay more than the standard stand sale and can request either sand or glass.
