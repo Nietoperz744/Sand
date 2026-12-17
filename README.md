@@ -24,6 +24,7 @@ Unity 6 template for the beach sand game described in `gamedesign.txt`.
 | `Assets/_Project/Scripts/Player/PlayerControls.inputactions` | Move, Look, Scoop (hold LMB), Brush (hold RMB), Jump (Space), Sprint (Shift), Crouch, Interact, Pause (keyboard, mouse, gamepad) |
 | `Assets/_Project/Scripts/Player/FirstPersonController.cs` | Walk, sprint, jump (coyote time and jump buffer), look, crouch, gravity, sand-surface grounding, smooth crouch camera, walk head bob, sprint field-of-view kick, camera dip hook |
 | `Assets/_Project/Scripts/Player/PlayerScoop.cs` | Hold LMB to scoop sand into the tool in hand, hold RMB to brush, `E` to tip sand out. Aim ray finds the sand field without a collider |
+| `Assets/_Project/Scripts/Player/FindDetector.cs` | `Q` sends a short directional pulse toward the nearest uncollected buried find |
 | `Assets/_Project/Scripts/Player/PlayerHands.cs` | First person hand and shovel: idle sway, walk lag, keyframed scoop, tip |
 | `Assets/_Project/Scripts/Player/LowPolyProps.cs` | Builds the hand, shovel shaft and blade meshes from code |
 | `Assets/_Project/Scripts/Sand/Tools/SandTool.cs` | Base for any sand tool: capacity, sand amount, dig size, tip point, scoop timing, Animator triggers |
