@@ -21,6 +21,9 @@ namespace Sandglass.UI
         string _story;
         float _storyUntil;
         float _shownCoins;
+        float _detectorBearing;
+        float _detectorDistance;
+        float _detectorUntil;
 
         GUIStyle _label;
         GUIStyle _small;
@@ -51,6 +54,14 @@ namespace Sandglass.UI
         {
             _story = text;
             _storyUntil = Time.time + seconds;
+        }
+
+        /// <summary>Shows a short directional hint from the latest detector pulse.</summary>
+        public void ShowDetectorSignal(float bearing, float distance, float seconds)
+        {
+            _detectorBearing = bearing;
+            _detectorDistance = distance;
+            _detectorUntil = Time.time + seconds;
         }
 
         public void Refresh() => BuildStyles();
@@ -105,6 +116,7 @@ namespace Sandglass.UI
             DrawCrosshair();
             DrawPrompt();
             DrawStory();
+            DrawDetector();
             DrawToast();
 
             GUI.Label(new Rect(14f, Screen.height - 26f, 420f, 20f), "T  time of day   ·   F5  save   ·   E  use or tip", _small);
@@ -141,6 +153,28 @@ namespace Sandglass.UI
             var rect = new Rect(Screen.width * 0.5f - 220f, Screen.height - 118f, 440f, 34f);
             Fill(rect, new Color(1f, 0.96f, 0.88f, 0.9f));
             GUI.Label(new Rect(rect.x + 12f, rect.y + 8f, rect.width - 24f, 22f), $"E   {text}", _center);
+        }
+
+        void DrawDetector()
+        {
+            if (Time.time > _detectorUntil) return;
+
+            var directions = new[] { "↑", "↗", "→", "↘", "↓", "↙", "←", "↖" };
+            var index = Mathf.RoundToInt(_detectorBearing / 45f) % 8;
+            if (index < 0) index += 8;
+            var arrow = directions[index];
+            var remaining = Mathf.Clamp01((_detectorUntil - Time.time) / 0.45f);
+            var rect = new Rect(Screen.width * 0.5f - 116f, 64f, 232f, 48f);
+            Fill(rect, new Color(0.10f, 0.16f, 0.15f, 0.78f * remaining));
+
+            var style = new GUIStyle(_center)
+            {
+                fontSize = 18,
+                fontStyle = FontStyle.Bold,
+                normal = { textColor = new Color(0.88f, 0.95f, 0.79f, remaining) }
+            };
+            GUI.Label(new Rect(rect.x + 8f, rect.y + 3f, 216f, 40f),
+                $"DETECTOR  {arrow}  {_detectorDistance:0} m", style);
         }
 
         void DrawToast()
