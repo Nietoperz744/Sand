@@ -118,6 +118,13 @@ namespace Sandglass.Game
             else _sand.CaptureBaseline();
             _finds.Changed += () => _save.MarkDirty();
 
+            // The detector is a hint system layered over the existing buried-find data.
+            if (_scoop != null)
+            {
+                var detector = gameObject.AddComponent<FindDetector>();
+                detector.Init(_scoop.transform, _finds, _hud);
+            }
+
             _tools = UseRole<ToolLadder>(RoleFor(SandRole.Kind.ToolRack));
             if (_tools == null) _tools = BuildToolRack();
             _tools.Init(_tool, _wallet, _hud);

@@ -130,6 +130,32 @@ namespace Sandglass.Finds
             }
         }
 
+        /// <summary>Finds the nearest uncollected object within a horizontal search radius.</summary>
+        public bool TryGetNearestUncollected(Vector3 from, float maxDistance, out Vector3 position, out float distance)
+        {
+            position = Vector3.zero;
+            distance = maxDistance;
+            var bestSqr = maxDistance * maxDistance;
+            var found = false;
+
+            foreach (var find in _finds)
+            {
+                if (find.collected) continue;
+
+                var dx = find.position.x - from.x;
+                var dz = find.position.z - from.z;
+                var sqr = dx * dx + dz * dz;
+                if (sqr >= bestSqr) continue;
+
+                bestSqr = sqr;
+                position = find.position;
+                found = true;
+            }
+
+            if (found) distance = Mathf.Sqrt(bestSqr);
+            return found;
+        }
+
         /// <summary>Copies saved state back after a load. Finds keep the same ids.</summary>
         public void ApplyStates(List<SandFind> saved)
         {

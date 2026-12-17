@@ -24,6 +24,7 @@ Unity 6 template for the beach sand game described in `gamedesign.txt`.
 | `Assets/_Project/Scripts/Player/PlayerControls.inputactions` | Move, Look, Scoop (hold LMB), Brush (hold RMB), Jump (Space), Sprint (Shift), Crouch, Interact, Pause (keyboard, mouse, gamepad) |
 | `Assets/_Project/Scripts/Player/FirstPersonController.cs` | Walk, sprint, jump (coyote time and jump buffer), look, crouch, gravity, sand-surface grounding, smooth crouch camera, walk head bob, sprint field-of-view kick, camera dip hook |
 | `Assets/_Project/Scripts/Player/PlayerScoop.cs` | Hold LMB to scoop sand into the tool in hand, hold RMB to brush, `E` to tip sand out. Aim ray finds the sand field without a collider |
+| `Assets/_Project/Scripts/Player/FindDetector.cs` | `Q` sends a short directional pulse toward the nearest uncollected buried find |
 | `Assets/_Project/Scripts/Player/PlayerHands.cs` | First person hand and shovel: idle sway, walk lag, keyframed scoop, tip |
 | `Assets/_Project/Scripts/Player/LowPolyProps.cs` | Builds the hand, shovel shaft and blade meshes from code |
 | `Assets/_Project/Scripts/Sand/Tools/SandTool.cs` | Base for any sand tool: capacity, sand amount, dig size, tip point, scoop timing, Animator triggers |
@@ -246,14 +247,18 @@ If Unity prompts to import or resolve packages, let that process finish before j
 | `F5` | Save |
 | `T` | Cycle the beach lighting mood |
 | `M` | Toggle sound |
+| `Q` | Pulse the buried-find detector (6 s cooldown) |
 | `Esc` | Unlock the cursor |
 
 A left click on the game view locks the cursor again after it has been released. Scooping and brushing are hold actions, so keep the relevant mouse button pressed to continue working.
+
+Press `Q` to pulse the detector. For three seconds it shows an arrow and approximate distance to the nearest uncollected find within 28 m. It does not reveal or collect the object; you still need to dig and brush carefully. The detector recharges for six seconds between pulses.
 
 
 ## Gameplay tips
 
 - **Brush around buried finds.** A full shovel dig directly over a find can chip it and reduce its value; brushing exposes it more gently.
+- **Use the detector when you lose the trail.** A `Q` pulse points toward the nearest uncollected find, but the short signal means you still have to search the sand yourself.
 - **Pay attention to depth.** The sand changes through four strata. Deeper layers have different colours, find tables and story lines.
 - **Sell and reinvest.** The stand is the basic source of income. Tool upgrades increase how much sand you can collect, while the weigh-hut upgrade improves the counter price.
 - **Use the noticeboard.** Orders pay more than the standard stand sale and can request either sand or glass.
